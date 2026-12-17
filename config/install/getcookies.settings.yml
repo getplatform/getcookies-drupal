@@ -1,0 +1,5 @@
+enabled: true
+domain_id: ''
+plugin_token: ''
+standalone_free_mode: true
+oembed_blocking: true

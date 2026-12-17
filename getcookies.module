@@ -1,0 +1,190 @@
+<?php
+
+/**
+ * @file
+ * GetCookies Consent module hooks.
+ */
+
+declare(strict_types=1);
+
+use Drupal\getcookies\Form\GetCookiesSettingsForm;
+
+/**
+ * Implements hook_page_attachments().
+ */
+function getcookies_page_attachments(array &$attachments): void {
+  // Never inject the consent banner on Drupal administrative routes.
+  if (\Drupal::service('router.admin_context')->isAdminRoute()) {
+    return;
+  }
+
+  $config = \Drupal::config('getcookies.settings');
+  $attachments['#cache']['tags'][] = 'config:getcookies.settings';
+  $attachments['#cache']['contexts'][] = 'url.query_args:getcookies_preview';
+
+  if (!(bool) $config->get('enabled')) {
+    return;
+  }
+
+  $is_preview = \Drupal::request()->query->get('getcookies_preview') === '1';
+  if ($is_preview) {
+    $attachments['#cache']['max-age'] = 0;
+    if (\Drupal::hasService('page_cache_kill_switch')) {
+      \Drupal::service('page_cache_kill_switch')->trigger();
+    }
+  }
+
+  $domain_id = GetCookiesSettingsForm::extractDomainId((string) $config->get('domain_id'));
+  if ($domain_id !== '') {
+    $attributes = [
+      'src' => 'https://api.getcookies.co/api/v1/widget/loader.js?id=' . rawurlencode($domain_id),
+      'data-domain-id' => $domain_id,
+      'data-platform' => 'drupal',
+      'data-cfasync' => 'false',
+      'data-no-optimize' => '1',
+      'data-no-defer' => '1',
+    ];
+    if ($is_preview) {
+      $attributes['data-preview'] = 'true';
+    }
+
+    // Synchronous by design and weighted -1000 so it renders first in <head>
+    // before analytics and ad tags initialize.
+    $attachments['#attached']['html_head'][] = [
+      [
+        '#type' => 'html_tag',
+        '#tag' => 'script',
+        '#attributes' => $attributes,
+        '#weight' => -1000,
+      ],
+      'getcookies_loader',
+    ];
+    return;
+  }
+
+  $standalone_raw = $config->get('standalone_free_mode');
+  $standalone = $standalone_raw === NULL ? TRUE : (bool) $standalone_raw;
+  if (!$standalone) {
+    return;
+  }
+
+  $module_path = \Drupal::service('extension.list.module')->getPath('getcookies');
+  $standalone_src = base_path() . $module_path . '/js/standalone-banner.min.js';
+  $standalone_attributes = [
+    'src' => $standalone_src,
+    'data-platform' => 'drupal',
+    'data-show-branding' => 'true',
+    'data-cfasync' => 'false',
+    'data-no-optimize' => '1',
+    'data-no-defer' => '1',
+  ];
+  if ($is_preview) {
+    $standalone_attributes['data-preview'] = 'true';
+  }
+
+  $attachments['#attached']['html_head'][] = [
+    [
+      '#type' => 'html_tag',
+      '#tag' => 'script',
+      '#attributes' => $standalone_attributes,
+      '#weight' => -1000,
+    ],
+    'getcookies_standalone',
+  ];
+}
+
+/**
+ * Implements hook_preprocess_field().
+ *
+ * Holds back remote_video / oEmbed iframes on the front end so browsers do not
+ * pre-fetch YouTube or Vimeo resources before the visitor gives consent.
+ */
+function getcookies_preprocess_field(array &$variables): void {
+  if (\Drupal::service('router.admin_context')->isAdminRoute()) {
+    return;
+  }
+
+  $field_name = (string) ($variables['field_name'] ?? '');
+  $formatter = (string) ($variables['element']['#formatter'] ?? '');
+  if ($field_name !== 'field_media_oembed_video' && $formatter !== 'oembed') {
+    return;
+  }
+
+  $config = \Drupal::config('getcookies.settings');
+  if (!(bool) $config->get('enabled')) {
+    return;
+  }
+
+  $oembed_blocking_raw = $config->get('oembed_blocking');
+  if ($oembed_blocking_raw !== NULL && !(bool) $oembed_blocking_raw) {
+    return;
+  }
+
+  $domain_id = GetCookiesSettingsForm::extractDomainId((string) $config->get('domain_id'));
+  $standalone_raw = $config->get('standalone_free_mode');
+  $standalone = $standalone_raw === NULL ? TRUE : (bool) $standalone_raw;
+  if ($domain_id === '' && !$standalone) {
+    return;
+  }
+
+  if (empty($variables['items']) || !is_array($variables['items'])) {
+    return;
+  }
+
+  foreach ($variables['items'] as &$item) {
+    if (!isset($item['content']) || !is_array($item['content'])) {
+      continue;
+    }
+
+    if (isset($item['content']['#attributes']['src'])) {
+      $src = (string) $item['content']['#attributes']['src'];
+      if ($src !== '' && $src !== 'about:blank') {
+        $item['content']['#attributes']['data-src'] = $src;
+        $item['content']['#attributes']['src'] = 'about:blank';
+        $item['content']['#attributes']['data-gc-category'] = 'marketing';
+        $item['content']['#attributes']['data-cookieconsent'] = 'marketing';
+        $item['content']['#attributes']['data-gc-title'] = $item['content']['#attributes']['title'] ?? 'Embedded Video';
+      }
+    }
+  }
+}
+
+/**
+ * Implements hook_preprocess_media_oembed_iframe().
+ */
+function getcookies_preprocess_media_oembed_iframe(array &$variables): void {
+  if (\Drupal::service('router.admin_context')->isAdminRoute()) {
+    return;
+  }
+
+  $config = \Drupal::config('getcookies.settings');
+  if (!(bool) $config->get('enabled')) {
+    return;
+  }
+
+  $oembed_blocking_raw = $config->get('oembed_blocking');
+  if ($oembed_blocking_raw !== NULL && !(bool) $oembed_blocking_raw) {
+    return;
+  }
+
+  $domain_id = GetCookiesSettingsForm::extractDomainId((string) $config->get('domain_id'));
+  $standalone_raw = $config->get('standalone_free_mode');
+  $standalone = $standalone_raw === NULL ? TRUE : (bool) $standalone_raw;
+  if ($domain_id === '' && !$standalone) {
+    return;
+  }
+
+  if (!empty($variables['media']) && is_string($variables['media'])) {
+    $variables['media'] = (string) preg_replace_callback(
+      '/<iframe\b([^>]*?)\bsrc=(["\'])([^"\']+)\2([^>]*)>/i',
+      static function (array $m): string {
+        $src = $m[3];
+        if ($src === 'about:blank') {
+          return $m[0];
+        }
+        return '<iframe' . $m[1] . 'src="about:blank" data-src="' . htmlspecialchars($src, ENT_QUOTES, 'UTF-8') . '" data-gc-category="marketing" data-cookieconsent="marketing"' . $m[4] . '>';
+      },
+      $variables['media']
+    );
+  }
+}

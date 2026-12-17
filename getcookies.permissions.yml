@@ -1,0 +1,4 @@
+administer getcookies:
+  title: 'Administer GetCookies Consent'
+  description: 'Configure the GetCookies Domain ID and consent banner settings.'
+  restrict access: true

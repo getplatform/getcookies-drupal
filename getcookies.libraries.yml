@@ -1,0 +1,10 @@
+admin:
+  version: 1.1.0
+  css:
+    theme:
+      css/getcookies-admin.css: {}
+  js:
+    js/getcookies-admin.js: {}
+  dependencies:
+    - core/drupal
+    - core/once
