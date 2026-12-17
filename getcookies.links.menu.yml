@@ -1,0 +1,6 @@
+getcookies.settings:
+  title: 'GetCookies Consent'
+  description: 'Configure GetCookies GDPR/CCPA cookie consent banner.'
+  parent: system.admin_config_system
+  route_name: getcookies.settings
+  weight: 100

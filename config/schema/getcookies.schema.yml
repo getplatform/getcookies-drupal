@@ -1,0 +1,16 @@
+getcookies.settings:
+  type: config_object
+  label: 'GetCookies Consent settings'
+  mapping:
+    enabled:
+      type: boolean
+      label: 'Enable GetCookies Consent'
+    domain_id:
+      type: string
+      label: 'GetCookies Domain ID'
+    standalone_free_mode:
+      type: boolean
+      label: 'Enable Free Standalone Mode when Domain ID is empty'
+    oembed_blocking:
+      type: boolean
+      label: 'Hold back remote video oEmbed iframes until consent'

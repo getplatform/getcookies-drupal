@@ -1,0 +1,7 @@
+getcookies.settings:
+  path: '/admin/config/system/getcookies'
+  defaults:
+    _form: '\Drupal\getcookies\Form\GetCookiesSettingsForm'
+    _title: 'GetCookies Consent'
+  requirements:
+    _permission: 'administer getcookies'

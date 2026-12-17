@@ -1,0 +1,14 @@
+{
+  "name": "getcookies/drupal-getcookies",
+  "description": "GetCookies GDPR/CCPA Cookie Consent module for Drupal 10 and 11.",
+  "type": "drupal-module",
+  "license": "GPL-2.0-or-later",
+  "homepage": "https://getcookies.co/integrations/drupal",
+  "support": {
+    "email": "support@getcookies.co",
+    "docs": "https://getcookies.co/integrations/drupal"
+  },
+  "require": {
+    "drupal/core": "^10.0 || ^11.0"
+  }
+}

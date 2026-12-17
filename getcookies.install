@@ -1,0 +1,52 @@
+<?php
+
+/**
+ * @file
+ * Install, update, and requirements hooks for GetCookies Consent.
+ */
+
+declare(strict_types=1);
+
+use Drupal\getcookies\Form\GetCookiesSettingsForm;
+
+/**
+ * Implements hook_requirements().
+ */
+function getcookies_requirements(string $phase): array {
+  $requirements = [];
+  if ($phase !== 'runtime') {
+    return $requirements;
+  }
+
+  $config = \Drupal::config('getcookies.settings');
+  $enabled = (bool) $config->get('enabled');
+  $domain_id = GetCookiesSettingsForm::extractDomainId((string) $config->get('domain_id'));
+  $standalone_raw = $config->get('standalone_free_mode');
+  $standalone = $standalone_raw === NULL ? TRUE : (bool) $standalone_raw;
+
+  if ($enabled && $domain_id !== '' && GetCookiesSettingsForm::isValidUuid($domain_id)) {
+    $requirements['getcookies'] = [
+      'title' => t('GetCookies Consent'),
+      'value' => t('Active (GetCookies Cloud — Domain ID: @id)', ['@id' => $domain_id]),
+      'severity' => REQUIREMENT_OK,
+    ];
+  }
+  elseif ($enabled && $standalone) {
+    $requirements['getcookies'] = [
+      'title' => t('GetCookies Consent'),
+      'value' => t('Active (Free Standalone Mode)'),
+      'description' => t('Running locally with Google Consent Mode v2. Connect a GetCookies account in 1 click on the settings page for automated cookie scans and consent logs.'),
+      'severity' => REQUIREMENT_OK,
+    ];
+  }
+  else {
+    $requirements['getcookies'] = [
+      'title' => t('GetCookies Consent'),
+      'value' => t('Not active'),
+      'description' => t('Enable GetCookies Consent or Free Standalone Mode under Configuration &rarr; System &rarr; GetCookies Consent.'),
+      'severity' => REQUIREMENT_WARNING,
+    ];
+  }
+
+  return $requirements;
+}

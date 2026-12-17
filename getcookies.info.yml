@@ -1,0 +1,7 @@
+name: 'GetCookies Consent'
+type: module
+description: 'Adds the GetCookies GDPR/CCPA consent banner, automatic tracker blocking, and Google Consent Mode v2 to your Drupal site.'
+package: Privacy
+core_version_requirement: ^10 || ^11
+configure: getcookies.settings
+version: '1.0.0'

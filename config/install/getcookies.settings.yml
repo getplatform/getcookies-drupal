@@ -1,0 +1,4 @@
+enabled: true
+domain_id: ''
+standalone_free_mode: true
+oembed_blocking: true
